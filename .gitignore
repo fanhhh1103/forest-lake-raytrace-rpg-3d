@@ -1,6 +1,5 @@
 node_modules/
 source/dist/
 source/public/
-source/tools/bake/glyphs.json
 __pycache__/
 .DS_Store

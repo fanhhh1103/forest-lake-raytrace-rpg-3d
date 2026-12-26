@@ -1,8 +1,8 @@
 # 每个文件的许可和来历
 
-代码、角色模型和配乐按 [LICENSE](LICENSE) 里的 MIT 提供，声音是 CC0 1.0，字体是 OFL 1.1。招牌上的字形单独说明，见下面。
+代码、模型和配乐按 [LICENSE](LICENSE) 里的 MIT 提供，声音是 CC0 1.0，字体和画招牌用的字形数据是 OFL 1.1。
 
-> The code, character models and music are provided under the MIT License in LICENSE. Large parts of the code come from iso-rpg-engine, © 2026 SamG-Coder, also MIT. The sounds are CC0 1.0 and the fonts OFL 1.1. The lettering on the signs is not covered by the MIT License, see below.
+> The code, models and music are provided under the MIT License in LICENSE. Large parts of the code come from iso-rpg-engine, © 2026 SamG-Coder, also MIT. The sounds are CC0 1.0. The fonts, and the letter drawings in glyphs.json made from Source Han Sans, are OFL 1.1.
 
 ## 代码：MIT
 
@@ -18,17 +18,11 @@
 | `source/game/assets/crew/*.glb`、`*.jpg`，`lake/crew-*.pack`，`assets/` 里的同名 `.jpg` | 五个角色：大肥鱼、小克、白龙、Grok娘、哈基米 | Tripo AI 生成，再绑骨、做动作。`.pack` 是从 `.glb` 压缩来的 |
 | `source/game/assets/audio/music.mp3`，`assets/music-*.mp3` | 配乐 Lakeside Lanterns | Google Flow Music（Lyria 4）生成 |
 | `source/game/assets/ui/fish-*.webp`，`assets/fish-*.webp` | 图鉴里的五种鱼 | 给代码捏的鱼模型拍的照 |
-| `lake/town.pack`、`lake/signs.pack` | 日料店、栈道、招牌 | 代码捏的，上面的字形除外 |
+| `lake/town.pack`、`lake/signs.pack` | 日料店、栈道、招牌 | 代码捏的，上面的字用思源黑体做成 |
 | `lake/` 里其余的 `.pack` | 树、草、石头、地面和整片湖岸 | 用 [TreeGen](https://github.com/SamG-Coder/ProcThreeTree)（MIT，© 2026 SamG-Coder and contributors）按 iso-rpg-engine 里的配方长出来的，没有用照片贴图 |
 | `source/game/assets/ui/grain.webp`，`assets/grain-*.webp`，`source/game/assets/city/goldacre.json` | 界面纹理、地图数据 | 来自 iso-rpg-engine，MIT，© 2026 SamG-Coder |
 
 我们自己做的部分 © 2026 Evan（[@evanpunk2077](https://x.com/evanpunk2077)）。可以用到自己的作品里、改了再发、拿去商用，留着版权声明就行。
-
-## 招牌上的字：不是 MIT
-
-「肥鱼日料店」「寿司屋」「403 理性垂钓」这几块牌子上的字形，是照苹果系统自带的苹方字体（PingFang SC）描出来的。它们在 `lake/signs.pack`、`lake/town.pack`、`lake/bricks.pack` 和 `fish-4.webp` 里。
-
-苹方是苹果的字体，我们没有权利把它按 MIT 送给你，所以描好的字形数据 `glyphs.json` 没有放进仓库。想发布自己的版本，请用 `source/tools/bake/glyphs.py` 换一个许可允许的字体重新造，步骤在 [README](README.md#想改森林小店或招牌) 里。
 
 ## 字体：OFL 1.1
 
@@ -37,7 +31,12 @@
 | `source/game/assets/ui/cinzel.woff2`，`assets/cinzel-*.woff2` | Cinzel，© 2020 The Cinzel Project Authors | [cinzel-OFL.txt](source/game/assets/ui/cinzel-OFL.txt) |
 | `source/game/assets/ui/source.woff2`，`assets/source-*.woff2` | Source Sans 3，© Adobe，保留字体名 Source | [source-OFL.txt](source/game/assets/ui/source-OFL.txt) |
 
-两个字体文件都是从 iso-rpg-engine 原样拿来的。
+这两个字体文件都是从 iso-rpg-engine 原样拿来的。
+
+「肥鱼日料店」「寿司屋」「403 理性垂钓」和小龙虾举的「403」用的是 [思源黑体](https://github.com/adobe-fonts/source-han-sans) Bold 2.005，© 2014-2025 Adobe，保留字体名 Source，许可全文见 [LICENSE-source-han-sans.txt](licenses/LICENSE-source-han-sans.txt)。
+
+- `source/tools/bake/glyphs.json` 是从这个字体画出来的 15 个字，算字体的一部分换了格式，所以仍然是 OFL 1.1，不是 MIT。转发时要带着上面的版权声明和许可全文，也不能单独拿去卖。
+- 用这些字做成的立体招牌（`lake/` 里的 `signs.pack`、`town.pack`、`bricks.pack`）和图鉴照片 `fish-4.webp` 是用字体做出来的作品。OFL 写明这类作品不必跟着字体走，所以和其他模型一样是 MIT。
 
 ## 声音：CC0 1.0
 

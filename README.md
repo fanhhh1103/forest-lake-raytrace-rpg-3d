@@ -54,21 +54,22 @@ for d in assets lake; do diff -r dist/$d ../$d; done; diff dist/index.html ../in
 
 ### 想改森林、小店或招牌
 
-树、草、地面和小店是提前造好的，存在 `lake/` 里，光照不在里面。改了 `source/tools/bake/`、`source/game/scene/` 或 `source/game/props/` 里跟它们有关的代码，才需要重新造。要另外装好：
-
-- `cwebp`：Mac 用 `brew install webp`，Ubuntu 用 `sudo apt install webp`。
-- Python 3 和 Pillow：`python3 -m pip install pillow`。
-- 一个中文字体文件，用来做招牌上的字，比如 [思源黑体](https://github.com/notofonts/noto-cjk/tree/main/Sans)。
+树、草、地面和小店是提前造好的，存在 `lake/` 里，光照不在里面。改了 `source/tools/bake/`、`source/game/scene/` 或 `source/game/props/` 里跟它们有关的代码，才需要重新造。先装好 `cwebp`：Mac 用 `brew install webp`，Ubuntu 用 `sudo apt install webp`。
 
 在 `source/` 里依次运行：
 
 ```sh
 (cd tools/bake && npm install)
-python3 tools/bake/glyphs.py 你的字体文件.otf
 npm run bake
 ```
 
-第一步会下载大约 96 MB 的 TreeGen。最后一步要几分钟，新文件写在 `source/public/lake/`，再运行 `npm run dev` 就能看到。想回到原版，删掉 `source/public/` 就行。
+第一步会下载大约 96 MB 的 TreeGen。第二步要几分钟，新文件写在 `source/public/lake/`，再运行 `npm run dev` 就能看到。什么都不改的话，造出来的文件和 `lake/` 里的一模一样。想回到原版，删掉 `source/public/` 就行。
+
+招牌上的字已经画好存在 `source/tools/bake/glyphs.json` 里。想换一种字体，要另外装 Python 3 和 Pillow（`python3 -m pip install pillow`），下载 [思源黑体 Bold](https://github.com/adobe-fonts/source-han-sans/raw/2.005R/OTF/SimplifiedChinese/SourceHanSansSC-Bold.otf) 或别的字体，先重新画字，再运行 `npm run bake`：
+
+```sh
+python3 tools/bake/glyphs.py 你的字体文件.otf
+```
 
 ## 文件夹里都是什么
 
@@ -93,6 +94,7 @@ npm run bake
 | [iso-rpg-engine](https://github.com/SamG-Coder/iso-rpg-engine)，作者 SamG-Coder | 光线追踪引擎、湖和森林的布置。这个项目就是在它上面改出来的 | MIT，全文见 [licenses/LICENSE-iso-rpg-engine.txt](licenses/LICENSE-iso-rpg-engine.txt) |
 | [TreeGen](https://github.com/SamG-Coder/ProcThreeTree)，作者 SamG-Coder 等人 | 长出所有的树、草、石头和地面 | MIT |
 | [Three.js](https://github.com/mrdoob/three.js) | 数学计算和做模型 | MIT，全文见 [licenses/LICENSE-three.txt](licenses/LICENSE-three.txt) |
+| [思源黑体](https://github.com/adobe-fonts/source-han-sans)，© Adobe | 招牌、暖帘和木牌上的字 | OFL 1.1，全文见 [licenses/LICENSE-source-han-sans.txt](licenses/LICENSE-source-han-sans.txt) |
 | [Cinzel](https://github.com/NDISCOVER/Cinzel)、[Source Sans 3](https://github.com/adobe-fonts/source-sans) | 网页字体 | OFL 1.1，全文在 `source/game/assets/ui/` |
 | 14 段 [Freesound](https://freesound.org/) 实录 | 甩竿、水花、脚步、鸟叫虫鸣 | CC0 1.0，逐条列在 [NOTICE.md](NOTICE.md) |
 | [Vite](https://github.com/vitejs/vite)、[meshoptimizer](https://github.com/zeux/meshoptimizer) | 构建工具、精简树的模型 | MIT |
@@ -105,7 +107,7 @@ npm run bake
 
 代码、角色模型和配乐都是 [MIT](LICENSE)，可以随便用、改了再发、拿去商用，留着版权声明就行。来自 iso-rpg-engine 的部分版权属于 SamG-Coder，转发时要把原作者的版权声明也留着。
 
-声音是 CC0 1.0，字体是 OFL 1.1。**招牌和木牌上的字除外**：现在这版的字形是照苹果的苹方字体做的，不在 MIT 范围里。要拿去发布或商用，请按上面的步骤换成自己有权用的字体重新造一遍。
+声音是 CC0 1.0。字体是 OFL 1.1，画招牌用的字形数据 `glyphs.json` 也跟着字体按 OFL 1.1 走；用它做成的招牌是 MIT。
 
 每个文件的来历和许可见 [NOTICE.md](NOTICE.md)。
 
