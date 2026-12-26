@@ -1,0 +1,22 @@
+{
+  "name": "forest-lake-raytrace-rpg-3d",
+  "private": true,
+  "version": "4.0.0",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "scripts": {
+    "predev": "node scripts/copy-assets.mjs",
+    "dev": "vite --host 127.0.0.1 --port 5185 --strictPort",
+    "prebuild": "node scripts/copy-assets.mjs",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4185 --strictPort",
+    "bake": "node tools/bake/bake.mjs && node tools/bake/crew.mjs && node tools/bake/repack.mjs"
+  },
+  "devDependencies": {
+    "three": "0.187.0",
+    "vite": "^8.4.2"
+  }
+}

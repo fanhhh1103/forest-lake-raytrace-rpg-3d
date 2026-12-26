@@ -1,0 +1,34 @@
+// World data shared by all passes that know the land. Expects view.wgsl.
+
+// The world is far larger than what is in memory. A square window of it follows the camera, and
+// everything stored per place wraps around: a spot always lives at its position modulo the window,
+// so moving the window only touches the strip that comes into it.
+struct World {
+  corner: vec2f, // of the window, in metres
+  top: f32, steepest: f32, // highest point of any tree, and the slope of the land
+  waterAbsorption: vec3f, ripple: f32, // absorption is per metre, ripple is how steep the waves are in a fresh wind
+  waterTint: vec3f, reflectivity: f32,
+}
+
+// CHUNK, WINDOW, WINDOW_CHUNKS, CELL and WINDOW_CELLS come from chunk.js, see sizes.js.
+
+fn cellIndex(cell: vec2i) -> i32 {
+  let wrapped = cell & vec2i(WINDOW_CELLS - 1);
+  return wrapped.y * WINDOW_CELLS + wrapped.x;
+}
+
+// Metres from a spot to the edge of the window.
+fn windowEdge(p: vec2f) -> f32 {
+  let inside = min(p - world.corner, world.corner + WINDOW - p);
+  return min(inside.x, inside.y);
+}
+
+struct Instance {
+  position: vec3f, scale: f32,
+  heading: f32, species: f32, tint: f32, pad: f32,
+}
+
+const REFRACTION = 1.333;
+const GROUND_LAYERS = 4u;
+const GROUND_METRES = 4.0; // one repeat of the ground textures
+const GROUND_TEXELS = 256.0; // per metre

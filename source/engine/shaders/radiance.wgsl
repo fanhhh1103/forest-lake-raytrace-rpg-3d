@@ -1,0 +1,126 @@
+// The radiance cache: a dense block of cells around the camera. Expects rays.wgsl and a storage
+// buffer named `cache`.
+//
+// Each cell keeps the light arriving from all directions (without the sun), its main
+// direction, and how much of the sun gets through. Rays end here instead of bouncing on.
+//
+// The block never grows, however large the world is. It wraps around in all three directions, so
+// ground that falls behind hands its cells to the ground ahead. Every cell remembers which place
+// it holds. Whoever asks for another place finds it empty.
+
+struct CacheCell {
+  mean: vec3f, sun: f32,
+  // Mean of radiance times direction, one vector per colour channel.
+  red: vec3f, place: u32, // zero when empty
+  green: vec3f, age: f32, // refreshes
+  blue: vec3f, pad: f32,
+}
+
+// CACHE_CELL, CACHE_SIDE, CACHE_LAYERS and CACHE_SLICES come from sizes.js.
+const FOLIAGE_GAIN = 1.5; // reflected plus transmitted light, relative to albedo
+
+fn cacheIndex(cell: vec3i) -> i32 {
+  let c = cell.xz & vec2i(CACHE_SIDE - 1);
+  return c.x + CACHE_SIDE * (c.y + CACHE_SIDE * ((cell.y + CACHE_LAYERS * 64) % CACHE_LAYERS));
+}
+
+// One number per cell of the whole world, up to six kilometres across.
+fn placeOf(cell: vec3i) -> u32 {
+  let c = vec3u(cell + vec3i(2048, 64, 2048));
+  return c.x | (c.z << 12u) | (c.y << 24u);
+}
+
+fn cacheCell(cell: vec3i) -> CacheCell {
+  let found = cache[cacheIndex(cell)];
+  if (found.place != placeOf(cell)) { return CacheCell(); }
+  return found;
+}
+
+fn cacheAt(p: vec3f) -> CacheCell { return cacheCell(vec3i(floor(p / CACHE_CELL))); }
+
+// Jittering the lookup by one cell equals trilinear filtering once samples are averaged.
+fn readCache(p: vec3f) -> CacheCell {
+  let offset = vec3f(random(), random(), random()) - 0.5;
+  var cell = cacheAt(p + offset * CACHE_CELL);
+  if (cell.place == 0u) { cell = cacheAt(p); }
+  if (cell.place == 0u) { cell = cacheAt(p + vec3f(0.0, CACHE_CELL, 0.0)); }
+  return cell;
+}
+
+// Light leaving a surface toward a ray that just hit it.
+fn shade(matter: Matter, p: vec3f) -> vec3f {
+  let light = readCache(p);
+  let n = matter.normal;
+  if (all(n == vec3f(0.0))) {
+    return matter.albedo * FOLIAGE_GAIN * (light.mean + view.sunColour * light.sun / (4.0 * PI));
+  }
+  let bounced = light.mean + 2.0 * vec3f(dot(light.red, n), dot(light.green, n), dot(light.blue, n));
+  let direct = view.sunColour * light.sun * max(0.0, dot(n, view.sunDirection)) / PI;
+  return matter.albedo * (max(bounced, vec3f(0.0)) + direct);
+}
+
+fn incoming(origin: vec3f, direction: vec3f, reach: f32) -> vec3f {
+  let hit = traceRay(origin, direction, reach, false);
+  if (hit.distance >= 0.0) {
+    let p = origin + direction * hit.distance;
+    return shade(matterAt(hit, p), p);
+  }
+  // A ray that stopped early asks the cache what lies further along. Open air means sky.
+  let end = origin + direction * reach;
+  let light = cacheAt(end);
+  if (end.y > world.top || light.place == 0u) { return sky(direction); }
+  let ahead = 3.0 * vec3f(dot(light.red, direction), dot(light.green, direction), dot(light.blue, direction));
+  return max(light.mean + ahead, vec3f(0.0));
+}
+
+// --- Lamps ----------------------------------------------------------------
+
+const LAMP_FULL = 0.05; // irradiance above which every frame gets a lamp ray
+
+struct LampSample { direction: vec3f, distance: f32, irradiance: vec3f }
+
+// Picks one lamp, the more often the more light it can send here. Its sample stands for all of them.
+// A zero normal means that light counts from every side.
+fn pickLamp(p: vec3f, n: vec3f) -> LampSample {
+  let flat = dot(n, n) > 0.0;
+  var total = 0.0;
+  var chosen = 0u;
+  var share = 1.0;
+  for (var i = 0u; i < u32(view.lampCount); i++) {
+    let lamp = view.lamps[2u * i];
+    let radius = view.lamps[2u * i + 1u].x;
+    if (radius < 0.0 && p.y < view.lake.x) { continue; } // the bed stays dark, or it would veil the mirror
+    let offset = lamp.xyz - p;
+    let d2 = max(dot(offset, offset), radius * radius);
+    var weight = lamp.w / d2;
+    if (weight < 1e-4) { continue; }
+    if (flat) { weight *= 0.02 + max(0.0, dot(n, offset) * inverseSqrt(d2) + 0.1); }
+    total += weight;
+    if (random() * total < weight) { chosen = i; share = weight; }
+  }
+  if (total == 0.0) { return LampSample(vec3f(0.0, 1.0, 0.0), 0.0, vec3f(0.0)); }
+  let lamp = view.lamps[2u * chosen];
+  let radius = abs(view.lamps[2u * chosen + 1u].x);
+  let tint = 1.0 + view.lamps[2u * chosen + 1u].yzw;
+  let middle = lamp.xyz - p;
+  let offset = middle + sphereDirection(random2()) * radius * 0.8;
+  let distance = length(offset);
+  let irradiance = view.lampColour * tint * lamp.w / max(distance * distance, 0.04) * (total / share);
+  // The lamp has a housing. Rays stop in front of it.
+  return LampSample(offset / distance, max(0.0, min(distance, length(middle) - radius)), irradiance);
+}
+
+// The share of frames in which a point needs a lamp ray.
+fn lampOdds(lamp: LampSample) -> f32 {
+  let odds = luminance(lamp.irradiance) / LAMP_FULL;
+  return select(0.0, clamp(odds, 0.15, 1.0), odds > 0.02);
+}
+
+// What a lamp sends into a mirror ray that ends on it. Zero for everything else.
+fn glowOf(hit: Hit, albedo: vec3f) -> vec3f {
+  if (hit.source == GROUND) { return vec3f(0.0); }
+  let opacity = hit.texel >> 24u;
+  if (opacity == 254u) { return albedo * 2.8 * view.glow; }
+  if (opacity == 255u) { return FEAST_GLOW * view.feast * view.glow; }
+  return vec3f(0.0);
+}
